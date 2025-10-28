@@ -2,6 +2,7 @@
 using IdentitySvc.Models;
 using IdentitySvc.Services;
 using IdentitySvc.Storage;
+using Microsoft.AspNetCore.Authorization;
 
 namespace IdentitySvc.Controllers;
 
@@ -12,6 +13,21 @@ public sealed class AuthController(ILogger<AuthController> log, IIdentityService
     [HttpGet("health")]
     public IActionResult Health() => Ok(new { ok = true, svc = "Identity" });
 
+    [Authorize]
+    [HttpGet("me")]
+    public IActionResult Me()
+    {
+        var claims = User.Claims.Select(c => new { c.Type, c.Value });
+        return Ok(new
+        {
+            userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value,
+            tenantId = User.FindFirst("tenant_id")?.Value,
+            name = User.Identity?.Name,
+            claims
+        });
+    }
+
+    [Authorize]
     [HttpPost("onboard")]
     public async Task<IActionResult> Onboard([FromBody] OnboardRequest req, CancellationToken ct)
     {

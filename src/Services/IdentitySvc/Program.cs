@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Text;
+using PetroMiddleware.Shared.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -75,6 +76,21 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
         };
     });
+
+builder.Services.AddAuthorization(options =>
+{
+    // Role-based checks (optional if you prefer only perms)
+    options.AddPolicy("role:CompanyAdmin", p => p.RequireRole("CompanyAdmin"));
+});
+
+// Add exact-permission policies:
+builder.Services.AddPermissionPolicies(
+    "perm:User:Manage:Tenant",
+    "perm:User:View:Tenant",
+    "perm:User:ResetPassword:Tenant",
+    "perm:ApiKey:Manage:Tenant",
+    "perm:Role:Manage:Tenant"
+);
 
 var app = builder.Build();
 
