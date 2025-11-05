@@ -41,6 +41,17 @@ public sealed class LoginRequest
     public string Password { get; set; } = "";
 }
 
+public sealed record LoginDbResult(
+    bool Ok,
+    string? Error,
+    Guid? UserId,
+    string? DisplayName,
+    string Email,
+    bool? MustChangePassword,
+    string[] Roles,
+    string[] Permissions
+);
+
 public sealed class LoginResponse
 {
     public string AccessToken { get; set; } = "";
@@ -51,6 +62,27 @@ public sealed class LoginResponse
     public string[] Roles { get; set; } = Array.Empty<string>();
     public string[] Permissions { get; set; } = Array.Empty<string>();
     public string? RefreshToken { get; set; }
+}
+
+public sealed class CreateUserRequest
+{
+    [Required, EmailAddress]
+    public string Email { get; init; } = default!;
+
+    public string DisplayName { get; init; } = string.Empty;
+
+    [Required]
+    public string Password { get; init; } = default!;
+
+    [Required]
+    public string RoleCode { get; init; } = default!;
+}
+
+public sealed class CreateUserResponse
+{
+    public Guid UserId { get; init; }
+    public string Email { get; init; } = default!;
+    public string DisplayName { get; init; } = default!;
 }
 
 /// <summary>

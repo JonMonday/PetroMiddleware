@@ -1,13 +1,14 @@
-using Serilog;
-using Serilog.Context;
 using IdentitySvc.Services;
 using IdentitySvc.Storage;
-using PetroMiddleware.Shared.SqlServer;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using System.Text;
 using PetroMiddleware.Shared.Auth;
+using PetroMiddleware.Shared.SqlServer;
+using Serilog;
+using Serilog.Context;
+using System.Security.Claims;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -70,27 +71,21 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         {
             ValidateIssuer = true,
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
-            ValidateAudience = false,
+            ValidateAudience = false, // set true if you add Jwt:Audience
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!)
+            ),
+            ClockSkew = TimeSpan.FromSeconds(30),     // friendlier in distributed setups
+            NameClaimType = ClaimTypes.Name,
+            RoleClaimType = ClaimTypes.Role
         };
     });
 
-builder.Services.AddAuthorization(options =>
-{
-    // Role-based checks (optional if you prefer only perms)
-    options.AddPolicy("role:CompanyAdmin", p => p.RequireRole("CompanyAdmin"));
-});
-
-// Add exact-permission policies:
-builder.Services.AddPermissionPolicies(
-    "perm:User:Manage:Tenant",
-    "perm:User:View:Tenant",
-    "perm:User:ResetPassword:Tenant",
-    "perm:ApiKey:Manage:Tenant",
-    "perm:Role:Manage:Tenant"
-);
+builder.Services.AddAuthorization();
+builder.Services.AddDynamicPermissionPolicies();
+builder.Services.AddOnboardPlatformPolicy(builder.Configuration); 
 
 var app = builder.Build();
 
